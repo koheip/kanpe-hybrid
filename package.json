@@ -1,0 +1,21 @@
+{
+  "name": "kanpe-hybrid",
+  "version": "1.0.0",
+  "description": "Kanpe: real-time reply suggestions with Firebase AI Logic hybrid inference (Gemini Nano on-device + cloud fallback)",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "node scripts/write-config.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "private": true,
+  "type": "module"
+}

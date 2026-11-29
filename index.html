@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanpe — real-time reply suggestions (Firebase AI Logic hybrid)</title>
+<meta name="description" content="Kanpe listens to your conversation and suggests 3 things to say next, using Gemini Nano on your device with a cloud fallback via Firebase AI Logic.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 6h30l10 10v40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z' fill='%23ffe66b' stroke='%232b2f36' stroke-width='4'/%3E%3C/svg%3E">
+<!-- Your Firebase config (not committed). Copy firebase-config.example.js to public/firebase-config.js. -->
+<script src="./firebase-config.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg id="kpHead" class="kp kp-idle" viewBox="0 0 160 180" aria-hidden="true"></svg>
+    <div>
+      <h1>Kanpe</h1>
+      <p class="tagline" data-i18n="tagline"></p>
+    </div>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="ja">日本語</button>
+  </div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<section class="controls">
+  <button id="btnMic" class="mic" type="button"><span class="mic-dot"></span><span id="micLabel" data-i18n="listen"></span></button>
+  <span id="recPill" class="pill"><span class="dot"></span><span id="recText" data-i18n="stopped"></span></span>
+  <div class="speaker">
+    <span class="label" data-i18n="speaker"></span>
+    <div class="seg" role="group">
+      <button type="button" data-who="them" data-i18n="them"></button>
+      <button type="button" data-who="me" data-i18n="me"></button>
+    </div>
+  </div>
+  <label class="speechlang"><span class="label" data-i18n="speechLang"></span>
+    <select id="speechLang"><option value="en-US">English (en-US)</option><option value="ja-JP">日本語 (ja-JP)</option></select>
+  </label>
+</section>
+
+<main class="grid">
+  <section class="stage" aria-live="polite">
+    <div class="hero">
+      <svg id="kpBig" class="kp kp-idle" viewBox="0 0 160 180" aria-hidden="true"></svg>
+      <div class="bubble" id="bubble"></div>
+    </div>
+
+    <div class="cards-head">
+      <h2 data-i18n="suggestions"></h2>
+      <span class="hint" data-i18n="suggestionsHint"></span>
+      <span class="grow"></span>
+      <button id="btnSuggest" type="button" class="ghost" data-i18n="suggest"></button>
+    </div>
+
+    <div id="pin" class="pin" hidden>
+      <div class="pin-head"><span data-i18n="pinned"></span>
+        <span class="grow"></span>
+        <button type="button" id="btnCopyPin" class="link" data-i18n="copy"></button>
+        <button type="button" id="btnUnpin" class="link" data-i18n="unpin"></button></div>
+      <p id="pinText"></p>
+    </div>
+
+    <ol id="cards" class="cards"></ol>
+    <div id="sourceLine" class="source-line" hidden></div>
+    <p id="stats" class="stats"></p>
+  </section>
+
+  <aside class="side">
+    <section class="panel engine">
+      <h2 data-i18n="engine"></h2>
+      <div class="seg wide" role="group" id="modeSeg">
+        <button type="button" data-mode="hybrid"><b data-i18n="modeHybrid"></b><small data-i18n="modeHybridHint"></small></button>
+        <button type="button" data-mode="cloud"><b data-i18n="modeCloud"></b></button>
+        <button type="button" data-mode="device"><b data-i18n="modeDevice"></b></button>
+      </div>
+      <p id="devStatus" class="dev-status"></p>
+      <div class="progress" id="devProgress" hidden><div id="devBar"></div></div>
+      <button id="btnPrepare" type="button" class="primary" data-i18n="prepare"></button>
+      <p class="model-note">On-device: Gemini Nano (Chrome Prompt API) · Cloud: <code id="cloudModel"></code></p>
+    </section>
+
+    <section class="panel">
+      <label class="field"><span data-i18n="notes"></span>
+        <textarea id="notes" rows="2" data-i18n-ph="notesPh"></textarea></label>
+      <label class="field"><span data-i18n="myName"></span>
+        <input id="myName" type="text" maxlength="40" data-i18n-ph="myNamePh"></label>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="transcript"></h2><span class="grow"></span>
+        <button id="btnSample" type="button" class="link" data-i18n="sample"></button>
+        <button id="btnClear" type="button" class="link" data-i18n="clear"></button></div>
+      <p class="hint" data-i18n="transcriptHint"></p>
+      <form id="typeForm" class="type-row">
+        <div class="seg small" role="group" id="typeWho">
+          <button type="button" data-who="them" data-i18n="them"></button>
+          <button type="button" data-who="me" data-i18n="me"></button>
+        </div>
+        <input id="typeText" type="text" autocomplete="off" data-i18n-ph="typePh">
+        <button type="submit" class="ghost" data-i18n="add"></button>
+      </form>
+      <p id="interim" class="interim"></p>
+      <ul id="log" class="log"></ul>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot">
+  <p data-i18n="tell"></p>
+  <p data-i18n="privacy"></p>
+  <p>Built with Firebase AI Logic (hybrid on-device / cloud inference) · <a href="https://github.com/koheip/kanpe-hybrid">Source on GitHub</a> · Apache-2.0</p>
+</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
